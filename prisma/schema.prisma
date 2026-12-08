@@ -1,0 +1,115 @@
+// PSM Exam Companion — Prisma schema (SQLite)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ── Content tables (seeded from src/content data files) ────────────────────
+
+model Topic {
+  id      String @id
+  num     Int
+  title   String
+  short   String
+  section String // "A" | "B"
+  icon    String // lucide icon name
+  intro   String
+  refs    String // JSON string[]
+
+  chunks    TheoryChunk[]
+  questions Question[]
+  maps      AnswerMap[]
+  mcqs      MCQ[]
+  viva      VivaCard[]
+}
+
+model TheoryChunk {
+  id      String @id
+  topicId String
+  title   String
+  body    String
+  ord     Int
+
+  topic Topic @relation(fields: [topicId], references: [id])
+
+  @@index([topicId])
+}
+
+model Question {
+  id      String  @id
+  topicId String
+  marks   Int // 10 | 6 | 4 | 2
+  text    String
+  answer  String
+  mapId   String?
+  tag     String?
+  ord     Int
+
+  topic Topic @relation(fields: [topicId], references: [id])
+
+  @@index([topicId])
+}
+
+model AnswerMap {
+  id       String  @id
+  topicId  String
+  qId      String
+  title    String
+  marks    Int
+  tree     String
+  strategy String?
+  ord      Int
+
+  topic Topic @relation(fields: [topicId], references: [id])
+
+  @@index([topicId])
+}
+
+model MCQ {
+  id      String @id
+  topicId String
+  q       String
+  options String // JSON string[]
+  answer  Int
+  expl    String
+  kind    String // "theory" | "numerical"
+  ord     Int
+
+  topic Topic @relation(fields: [topicId], references: [id])
+
+  @@index([topicId])
+}
+
+model VivaCard {
+  id      String  @id
+  topicId String
+  q       String
+  points  String // JSON string[]
+  tag     String // "viva" | "spotting" | "case-study" | "exercise"
+  ord     Int
+
+  topic Topic @relation(fields: [topicId], references: [id])
+
+  @@index([topicId])
+}
+
+// ── Backup engine ───────────────────────────────────────────────────────────
+
+// One row per progress chunk. Value is a JSON string { v, at, deviceId }.
+// Merge strategy: last-write-wins per key, resolved by timestamp "at".
+model ProgressChunk {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+// Holds seeding version so content re-seeds automatically when data files change.
+model ContentMeta {
+  id    String @id // e.g. "contentVersion"
+  value String
+}
